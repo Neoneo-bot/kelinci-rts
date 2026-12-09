@@ -4,13 +4,13 @@ const {
   getPlayerByGuestId,
   getDailyLeaderboard,
   getPlayerRankOnDate
-} = require('../_lib/supabase');
+} = require('./_lib/supabase');
 const {
   isValidUuidV4,
   getJakartaDateString,
   checkRateLimit,
   getClientIp
-} = require('../_lib/security');
+} = require('./_lib/security');
 
 module.exports = async function handler(req, res) {
   if (req.method !== 'GET') {
