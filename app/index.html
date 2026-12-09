@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kelinci RTS — Perang Wortel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="topHud" class="hud-bar hidden">
+      <div class="hud-group hud-left">
+        <div class="base-pill player-pill">
+          <div class="pill-title">
+            <span>🏠 Markas Kelinci</span>
+            <span id="playerHpText">350 / 350</span>
+          </div>
+          <div class="hp-track">
+            <div id="playerHpFill" class="hp-fill player-fill" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <div class="stat-pill carrot-pill" title="Jumlah Wortel & Kapasitas Penyimpanan">
+          <span class="stat-icon">🥕</span>
+          <div class="stat-info">
+            <strong id="carrotText">90 / 180</strong>
+            <small id="carrotRateText">+3.0/dtk</small>
+          </div>
+        </div>
+
+        <div class="stat-pill pop-pill" title="Jumlah Pasukan Kelinci">
+          <span class="stat-icon">🐰</span>
+          <div class="stat-info">
+            <strong id="popText">1 / 12</strong>
+            <small>Pasukan</small>
+          </div>
+        </div>
+
+        <div class="stat-pill score-pill" title="Skor Pertempuran Saat Ini">
+          <span class="stat-icon">🏆</span>
+          <div class="stat-info">
+            <strong id="scoreText">0</strong>
+            <small>Skor</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="stage-badge">
+          <span id="stageTitleHud">Babak 1</span>
+          <span class="dot">•</span>
+          <span id="waveText">Gelombang 1</span>
+          <span class="dot">•</span>
+          <span id="timerText">00:00</span>
+        </div>
+        <div class="control-pills">
+          <button id="btnSpeed" class="icon-btn" title="Ubah Kecepatan (F)">1x</button>
+          <button id="btnPause" class="icon-btn" title="Jeda Permainan (P)">⏸️</button>
+          <button id="btnSound" class="icon-btn" title="Suara Aktif/Mati (M)">🔊</button>
+          <button id="btnHelp" class="icon-btn" title="Panduan Bermain (?)">❓</button>
+          <button id="btnMenuTop" class="icon-btn" title="Kembali ke Menu">🏠</button>
+        </div>
+      </div>
+
+      <div class="hud-group hud-right">
+        <div class="base-pill enemy-pill">
+          <div class="pill-title">
+            <span id="enemyHpText">260 / 260</span>
+            <span>🐺 Kemah Serigala</span>
+          </div>
+          <div class="hp-track">
+            <div id="enemyHpFill" class="hp-fill enemy-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Wave / Status Banner -->
+    <div id="toastBanner" class="toast-banner hidden"></div>
+
+    <!-- Floating Context Card for Selected Friendly Building -->
+    <div id="buildingPanel" class="context-card hidden">
+      <div class="context-header">
+        <strong id="selBuildName">Pos Wortel Lv.1</strong>
+        <button id="btnCloseBuildPanel" class="mini-close" aria-label="Tutup">✕</button>
+      </div>
+      <div id="selBuildDesc" class="context-desc">HP: 130/130 • +4.5 wortel/dtk</div>
+      <div class="context-actions">
+        <button id="btnUpgradeBuild" class="ctx-btn upgrade">⬆️ Naik Level (<span id="upgCost">55</span>🥕)</button>
+        <button id="btnRepairBuild" class="ctx-btn repair">🔧 Perbaiki (<span id="repCost">15</span>🥕)</button>
+        <button id="btnSellBuild" class="ctx-btn sell">♻️ Bongkar</button>
+      </div>
+    </div>
+
+    <!-- Bottom Command Dock -->
+    <footer id="bottomDock" class="bottom-dock hidden">
+      <div class="dock-section">
+        <div class="section-label">🏗️ Bangun <span class="hint-key">[1-4]</span></div>
+        <div class="card-row">
+          <button class="cmd-card build-card" data-build="pos" title="Pos Wortel: Hasilkan +4.5 wortel/dtk & tempat setor pekerja">
+            <span class="hotkey">1</span>
+            <span class="card-emoji">🏡</span>
+            <span class="card-name">Pos Wortel</span>
+            <span class="card-cost">45 🥕</span>
+          </button>
+          <button class="cmd-card build-card" data-build="barak" title="Balai Rekrutmen: Buka Pemanah & Kesatria, otomatis latih Pejuang">
+            <span class="hotkey">2</span>
+            <span class="card-emoji">🏰</span>
+            <span class="card-name">Balai Rekrut</span>
+            <span class="card-cost">60 🥕</span>
+          </button>
+          <button class="cmd-card build-card" data-build="penahan" title="Penahan Wortel: +90 Kapasitas Wortel & tembok pertahanan kuat">
+            <span class="hotkey">3</span>
+            <span class="card-emoji">🧱</span>
+            <span class="card-name">Penahan</span>
+            <span class="card-cost">35 🥕</span>
+          </button>
+          <button class="cmd-card build-card" data-build="menara" title="Menara Ketapel: Menembak musuh jarak jauh secara otomatis">
+            <span class="hotkey">4</span>
+            <span class="card-emoji">🗼</span>
+            <span class="card-name">Menara</span>
+            <span class="card-cost">55 🥕</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-section">
+        <div class="section-label">🐇 Pasukan <span class="hint-key">[Q/W/E/R]</span></div>
+        <div class="card-row">
+          <button class="cmd-card unit-card" data-unit="pekerja" title="Kelinci Pekerja: Otomatis memanen wortel di ladang">
+            <span class="hotkey">Q</span>
+            <span class="card-emoji">🌾</span>
+            <span class="card-name">Pekerja</span>
+            <span class="card-cost">20 🥕</span>
+          </button>
+          <button class="cmd-card unit-card" data-unit="pejuang" title="Kelinci Pejuang: Petarung jarak dekat cepat & seimbang">
+            <span class="hotkey">W</span>
+            <span class="card-emoji">🛡️</span>
+            <span class="card-name">Pejuang</span>
+            <span class="card-cost">25 🥕</span>
+          </button>
+          <button class="cmd-card unit-card" data-unit="pemanah" title="Kelinci Pemanah: Penyerang jarak jauh (Butuh Balai Rekrut)">
+            <span class="hotkey">E</span>
+            <span class="card-emoji">🏹</span>
+            <span class="card-name">Pemanah</span>
+            <span class="card-cost">35 🥕</span>
+          </button>
+          <button class="cmd-card unit-card" data-unit="kesatria" title="Kelinci Kesatria: Perisai tebal & serangan area (Butuh Balai Rekrut)">
+            <span class="hotkey">R</span>
+            <span class="card-emoji">⚔️</span>
+            <span class="card-name">Kesatria</span>
+            <span class="card-cost">55 🥕</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-section tactic-section">
+        <div class="section-label">🚩 Taktik</div>
+        <div class="tactic-col">
+          <div class="tactic-row">
+            <button id="btnStance" class="tactic-btn active-attack" title="Ubah perilaku pasukan otomatis (T)">⚔️ Serbu</button>
+            <button id="btnSelectAll" class="tactic-btn" title="Pilih semua pasukan tempur (A)">👥 Pilih (<span id="selectedCount">0</span>)</button>
+            <button id="btnRally" class="tactic-btn" title="Klik peta untuk atur Titik Kumpul">🚩 Kumpul</button>
+          </div>
+          <button id="btnSkill" class="skill-btn" title="Hujan Wortel: Pulihkan pasukan & +45% kecepatan selama 6 detik (Spasi)">
+            <span class="skill-label">✨ Hujan Wortel</span>
+            <span id="skillCdText" class="skill-cd">SIAP!</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Start / Stage Select Modal -->
+    <div id="startModal" class="modal-backdrop">
+      <div class="modal-card start-card">
+        <div class="hero-badge">🐰 Kerajaan Kelinci</div>
+        <h1>Kelinci RTS: Perang Wortel</h1>
+        <p class="subtitle">Bangun kerajaan pastel, panen wortel emas, latih pasukan kelinci lucu, dan rebut kembali padang rumput dari Klan Serigala!</p>
+
+        <!-- Guest Player Identity -->
+        <div class="guest-box">
+          <div id="guestDisplayRow" class="guest-row hidden">
+            <span class="guest-greeting">👤 Pemain: <strong id="guestNameLabel"></strong></span>
+            <span id="guestBestBadge" class="guest-best">Rekor Hari Ini: 0</span>
+            <button id="btnEditUsername" type="button" class="mini-link-btn">✏️ Ganti Nama</button>
+          </div>
+          <div id="guestInputRow" class="guest-input-row">
+            <input id="inputUsername" type="text" maxlength="16" placeholder="Masukkan username (2-16 huruf)..." autocomplete="nickname">
+            <button id="btnSaveUsername" type="button" class="secondary-cta compact-btn">Simpan</button>
+          </div>
+          <div id="guestError" class="guest-error hidden"></div>
+        </div>
+
+        <div class="stage-grid">
+          <button class="stage-card selected" data-stage="0">
+            <div class="stage-top">
+              <span class="stage-num">Babak 1</span>
+              <span class="stage-star" data-star="0">☆</span>
+            </div>
+            <h3>Padang Rumput Damai</h3>
+            <p>Cocok untuk pemula. Gelombang serigala santai tanpa menara musuh.</p>
+            <span class="diff-tag easy">Mudah</span>
+          </button>
+
+          <button class="stage-card" data-stage="1">
+            <div class="stage-top">
+              <span class="stage-num">Babak 2</span>
+              <span class="stage-star" data-star="1">☆</span>
+            </div>
+            <h3>Lembah Wortel Emas</h3>
+            <p>Rubah pemanah & 1 Menara Serigala menjaga kemah. Rebut wortel emas!</p>
+            <span class="diff-tag normal">Normal</span>
+          </button>
+
+          <button class="stage-card" data-stage="2">
+            <div class="stage-top">
+              <span class="stage-num">Babak 3</span>
+              <span class="stage-star" data-star="2">☆</span>
+            </div>
+            <h3>Benteng Serigala Alfa</h3>
+            <p>2 Menara penjaga & Bos Serigala Alfa! Uji strategi pasukan lengkap.</p>
+            <span class="diff-tag hard">Sulit</span>
+          </button>
+        </div>
+
+        <div class="quick-tips">
+          <span>🌾 <b>Pekerja</b> otomatis panen wortel di ladang</span>
+          <span>🏗️ Klik bangunanmu untuk <b>Naik Level</b> & <b>Perbaiki</b></span>
+          <span>🖱️ Seret kotak / klik kanan (atau tap) untuk <b>kendali manual</b></span>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnStartGame" class="primary-cta">🚀 Mulai Bertempur!</button>
+          <button id="btnOpenLeaderboardStart" class="secondary-cta">🏆 Leaderboard Harian</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause / Help Modal -->
+    <div id="infoModal" class="modal-backdrop hidden">
+      <div class="modal-card info-card">
+        <h2 id="infoTitle">Panduan Bermain</h2>
+        <div id="infoBody" class="info-body">
+          <ul>
+            <li><b>Ekonomi Wortel:</b> Bangun <b>Pos Wortel</b> dan kirim <b>Kelinci Pekerja</b> ke ladang wortel (terutama Wortel Emas di tengah!) untuk pemasukan cepat.</li>
+            <li><b>Kapasitas:</b> Bangun <b>Penahan Wortel</b> agar penyimpanan wortel bertambah sekaligus menahan serangan musuh di garis depan.</li>
+            <li><b>Rekrutmen:</b> Bangun <b>Balai Rekrut</b> untuk membuka <b>Pemanah</b> & <b>Kesatria</b>, serta otomatis melatih Pejuang gratis berkala!</li>
+            <li><b>Pertahanan:</b> Bangun <b>Menara Ketapel</b> di dekat jalur tempur untuk menghujani musuh dari jauh.</li>
+            <li><b>Kendali Pasukan:</b> Gunakan tombol <b>⚔️ Serbu / 🛡️ Siaga</b>, atur <b>🚩 Kumpul</b>, atau seret kotak di layar lalu klik kanan / tap tujuan untuk mengarahkan pasukan secara langsung.</li>
+            <li><b>Pintasan Keyboard:</b> <code>1-4</code> Bangun • <code>Q W E R</code> Latih Unit • <code>A</code> Pilih Semua • <code>T</code> Ubah Sikap • <code>Spasi</code> Hujan Wortel • <code>P</code> Jeda.</li>
+          </ul>
+        </div>
+        <div class="modal-actions">
+          <button id="btnResumeInfo" class="primary-cta">Lanjut Bermain</button>
+          <button id="btnRestartFromInfo" class="secondary-cta">Ulangi Babak</button>
+          <button id="btnBackMenuFromInfo" class="secondary-cta">Pilih Babak</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory / Defeat Modal -->
+    <div id="endModal" class="modal-backdrop hidden">
+      <div class="modal-card end-card">
+        <div id="endBadge" class="hero-badge">🏆 Kemenangan</div>
+        <h1 id="endTitle">Kelinci Berjaya!</h1>
+        <p id="endSubtitle">Kemah Serigala berhasil diruntuhkan dan padang rumput kembali damai.</p>
+        <div id="endStats" class="stats-grid"></div>
+        <div id="scoreSyncStatus" class="sync-status">Menyimpan skor...</div>
+        <div class="modal-actions">
+          <button id="btnNextStage" class="primary-cta">➡️ Babak Berikutnya</button>
+          <button id="btnPlayAgain" class="primary-cta">🔄 Main Lagi</button>
+          <button id="btnOpenLeaderboardEnd" class="secondary-cta">🏆 Leaderboard</button>
+          <button id="btnEndMenu" class="secondary-cta">🏠 Pilih Babak</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Daily Leaderboard Modal -->
+    <div id="leaderboardModal" class="modal-backdrop hidden">
+      <div class="modal-card leaderboard-card">
+        <div class="lb-header">
+          <div>
+            <h2>🏆 Leaderboard Harian</h2>
+            <p id="lbDateLabel" class="lb-subtitle">Peringkat Hari Ini (WIB)</p>
+          </div>
+          <button id="btnRefreshLb" class="icon-btn" title="Muat Ulang Peringkat">🔄</button>
+        </div>
+
+        <div id="lbMyRankBox" class="lb-my-rank hidden"></div>
+
+        <div id="lbListWrap" class="lb-list-wrap">
+          <div class="lb-empty">Memuat peringkat...</div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btnCloseLeaderboard" class="primary-cta">Kembali ke Game</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="art.js"></script>
+  <script src="scoring.js"></script>
+  <script src="guest.js"></script>
+  <script src="leaderboard.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
