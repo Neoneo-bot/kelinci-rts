@@ -46,3 +46,7 @@ create policy "deny_anon_all_players" on public.players
 drop policy if exists "deny_anon_all_scores" on public.scores;
 create policy "deny_anon_all_scores" on public.scores
   for all to anon using (false) with check (false);
+
+-- The Vercel API uses service_role for server-side reads and writes.
+grant usage on schema public to service_role;
+grant select, insert, update on table public.players, public.scores to service_role;
